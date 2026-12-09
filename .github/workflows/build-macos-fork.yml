@@ -116,6 +116,40 @@ jobs:
 
       - name: Build app with PyInstaller
         run: pyinstaller FontraPak.spec -y
+      - name: Install the versioned client bundle
+        # The wheel build hook regenerates the client with whatever npm
+        # resolves on the runner, which can leave the frozen app without
+        # the HTML entry point the launcher opens (localhost:8000/fontoverview.html
+        # -> 404). Copy the client committed at fontra_ref instead: HTML and
+        # hashed JS/CSS then always match, and the shipped UI is the one
+        # that is under version control.
+        run: |
+          set -e
+          CLIENT="dist/Fontra Pak.app/Contents/Resources/fontra/client"
+          mkdir -p "$CLIENT"
+          cp -R fontra/src/fontra/client/. "$CLIENT/"
+          echo "--- client entry pages in the app ---"
+          ls -la "$CLIENT"/*.html
+          for page in editor.html fontoverview.html fontinfo.html applicationsettings.html; do
+            test -f "$CLIENT/$page"
+          done
+
+      - name: Record version-control provenance
+        run: |
+          set -e
+          FONTRA_SHA=$(git -C fontra rev-parse HEAD)
+          PAK_SHA=$(git rev-parse HEAD)
+          VERSION=$(cat version.txt)
+          cat > "dist/Fontra Pak.app/Contents/Resources/FONTRA_BUILD_INFO.txt" <<EOF
+          Fontra Pak build provenance
+          version: $VERSION
+          fontra_ref: ${{ inputs.fontra_ref }}
+          fontra_commit: $FONTRA_SHA
+          fontra-pak_commit: $PAK_SHA
+          built_at_utc: $(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          EOF
+          cat "dist/Fontra Pak.app/Contents/Resources/FONTRA_BUILD_INFO.txt"
+
       - name: Check what the app contains
         run: |
           # The plug-ins of the fork must be inside the bundle, and the
