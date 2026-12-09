@@ -21,12 +21,14 @@ on:
 
 jobs:
   build-macos:
-    # Pin the arm64 image instead of `macos-latest`: the fork's dispatch
-    # runs were repeatedly cancelled after 15 minutes with no runner
-    # assigned on the busy macOS 26 (`macos-latest`) queue. macOS 15
-    # arm64 is a supported label, is free for public repos, and still
-    # produces the universal2 wheels the spec needs.
-    runs-on: macos-15
+    # Use an Intel macOS runner: since November 2026 GitHub's macOS arm64
+    # pool intermittently assigns a runner that never comes online, so the
+    # job is cancelled after ~15 min with zero steps (actions/runner#4833,
+    # runner-images#15291). Intel jobs are unaffected. This is safe here:
+    # macos/ensure_universal_wheels.py was written for x86 runners too — it
+    # downloads both x86 and arm64 wheels and fuses them, so the spec's
+    # universal2 build still gets fat binaries.
+    runs-on: macos-15-intel
     permissions:
       contents: write
 
