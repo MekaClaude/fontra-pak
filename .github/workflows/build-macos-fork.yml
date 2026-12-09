@@ -150,6 +150,16 @@ jobs:
           EOF
           cat "dist/Fontra Pak.app/Contents/Resources/FONTRA_BUILD_INFO.txt"
 
+      - name: Re-sign the modified app bundle
+        # PyInstaller signs the BUNDLE at the end of its build. Copying the
+        # client in and writing the provenance file afterwards invalidates
+        # that signature, which makes macOS report "app is damaged and
+        # cannot be opened". Re-sign with an ad-hoc identity and verify.
+        run: |
+          set -e
+          codesign --force --deep --sign - "dist/Fontra Pak.app"
+          codesign --verify --deep --strict --verbose=2 "dist/Fontra Pak.app"
+
       - name: Check what the app contains
         run: |
           # The plug-ins of the fork must be inside the bundle, and the
@@ -189,10 +199,12 @@ jobs:
 
           Built from this fork: \`code-review-feedback-42427\`.
 
-          The image is **unsigned** and **not notarized**: the signing
+          The image is **ad-hoc signed** but **not notarized**: the signing
           certificate and the notarization credentials live in the upstream
           repository, not in this fork. On the first launch, use
-          right-click → Open.
+          right-click → Open (clic droit → Ouvrir). If Finder still reports
+          that the app is damaged, remove the download quarantine with:
+          \`xattr -cr "/Applications/Fontra Pak.app"\`
 
           It installs on a Mac. A \`.dmg\` cannot be installed on a phone:
           iPhone apps are \`.ipa\` and Android apps are \`.apk\`."
