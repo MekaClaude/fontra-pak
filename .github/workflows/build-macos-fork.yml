@@ -92,7 +92,7 @@ jobs:
           text = re.sub(
               r"__version_tuple__ = version_tuple = \([^)]*\)",
               f"__version_tuple__ = version_tuple = "
-              f"({now.year}, {now.month:02d}, {now.day:02d}, {now.hour:02d})",
+              f"({now.year}, {now.month}, {now.day}, {now.hour})",
               text,
           )
           path.write_text(text, encoding="utf-8")
