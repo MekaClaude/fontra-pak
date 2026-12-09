@@ -21,7 +21,12 @@ on:
 
 jobs:
   build-macos:
-    runs-on: macos-latest
+    # Pin the arm64 image instead of `macos-latest`: the fork's dispatch
+    # runs were repeatedly cancelled after 15 minutes with no runner
+    # assigned on the busy macOS 26 (`macos-latest`) queue. macOS 15
+    # arm64 is a supported label, is free for public repos, and still
+    # produces the universal2 wheels the spec needs.
+    runs-on: macos-15
     permissions:
       contents: write
 
@@ -100,6 +105,12 @@ jobs:
           with open("version.txt", "w", encoding="utf-8") as f:
               f.write(version)
           EOF
+
+      - name: Verify stamped version module
+        # Fail here, with a clear traceback, if a future stamp produces
+        # invalid Python (e.g. a leading-zero month in the version tuple)
+        # instead of letting PyInstaller die inside the .spec import.
+        run: python -c "import fontra; print('stamped version:', fontra.__version__)"
 
       - name: Build app with PyInstaller
         run: pyinstaller FontraPak.spec -y
